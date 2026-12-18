@@ -1,0 +1,666 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSuperAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'akmsrs4@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Entity validation blueprints
+    function isValidAdmin(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'grantedBy', 'createdAt']) &&
+        data.uid is string && data.uid == uid && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoUrl', 'linkedContactId', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'photoUrl', 'linkedContactId', 'updatedAt']) &&
+        data.uid is string && data.uid == uid && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.photoUrl is string && data.photoUrl.size() <= 500 &&
+        data.linkedContactId is string && data.linkedContactId.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContact(data, contactId) {
+      return data.keys().hasAll([
+          'contactId', 'serial', 'name', 'batchLabel', 'email',
+          'rawPhone', 'workplaceFull', 'bloodGroup', 'photoUrl',
+          'facebookUrl', 'isApproved', 'updatedByUid', 'approvedByUid', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'contactId', 'serial', 'name', 'batchLabel', 'email',
+          'rawPhone', 'workplaceFull', 'bloodGroup', 'photoUrl',
+          'facebookUrl', 'isApproved', 'updatedByUid', 'approvedByUid', 'updatedAt'
+        ]) &&
+        data.contactId is string && data.contactId == contactId && data.contactId.size() <= 128 &&
+        data.serial is number && data.serial >= 1 && data.serial <= 10000 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.batchLabel is string && data.batchLabel == 'STAT 2nd Batch' &&
+        data.email is string && data.email.size() <= 150 &&
+        data.rawPhone is string && data.rawPhone.size() >= 1 && data.rawPhone.size() <= 100 &&
+        data.workplaceFull is string && data.workplaceFull.size() >= 1 && data.workplaceFull.size() <= 300 &&
+        data.bloodGroup is string && data.bloodGroup.size() >= 1 && data.bloodGroup.size() <= 10 &&
+        data.photoUrl is string && data.photoUrl.size() <= 35000 &&
+        data.facebookUrl is string && data.facebookUrl.size() <= 300 &&
+        data.isApproved is bool &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        data.approvedByUid is string && data.approvedByUid.size() >= 1 && data.approvedByUid.size() <= 128 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEditRequest(data) {
+      return data.keys().hasAll([
+          'requestType', 'contactId', 'contactName', 'requesterUid', 'requesterName', 'requesterEmail',
+          'proposedName', 'proposedPhone', 'proposedEmail', 'proposedWorkplace',
+          'proposedBloodGroup', 'proposedPhotoUrl', 'proposedFacebookUrl', 'note',
+          'status', 'reviewedByUid', 'reviewNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'requestType', 'contactId', 'contactName', 'requesterUid', 'requesterName', 'requesterEmail',
+          'proposedName', 'proposedPhone', 'proposedEmail', 'proposedWorkplace',
+          'proposedBloodGroup', 'proposedPhotoUrl', 'proposedFacebookUrl', 'note',
+          'status', 'reviewedByUid', 'reviewNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.requestType in ['update', 'new_member'] &&
+        isValidId(data.contactId) &&
+        data.contactName is string && data.contactName.size() >= 1 && data.contactName.size() <= 120 &&
+        isValidId(data.requesterUid) &&
+        data.requesterName is string && data.requesterName.size() >= 1 && data.requesterName.size() <= 120 &&
+        data.requesterEmail is string && data.requesterEmail.size() >= 3 && data.requesterEmail.size() <= 150 &&
+        data.proposedName is string && data.proposedName.size() >= 1 && data.proposedName.size() <= 120 &&
+        data.proposedPhone is string && data.proposedPhone.size() >= 1 && data.proposedPhone.size() <= 100 &&
+        data.proposedEmail is string && data.proposedEmail.size() <= 150 &&
+        data.proposedWorkplace is string && data.proposedWorkplace.size() >= 1 && data.proposedWorkplace.size() <= 300 &&
+        data.proposedBloodGroup is string && data.proposedBloodGroup.size() >= 1 && data.proposedBloodGroup.size() <= 10 &&
+        data.proposedPhotoUrl is string && data.proposedPhotoUrl.size() <= 35000 &&
+        data.proposedFacebookUrl is string && data.proposedFacebookUrl.size() <= 300 &&
+        data.note is string && data.note.size() <= 300 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.reviewedByUid is string && data.reviewedByUid.size() <= 128 &&
+        data.reviewNote is string && data.reviewNote.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isEventManager(eventId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/events/$(eventId)) && (
+          ('managerUid' in get(/databases/$(database)/documents/events/$(eventId)).data &&
+            get(/databases/$(database)/documents/events/$(eventId)).data.managerUid != '' &&
+            get(/databases/$(database)/documents/events/$(eventId)).data.managerUid == request.auth.uid) ||
+          ('managerEmail' in get(/databases/$(database)/documents/events/$(eventId)).data &&
+            get(/databases/$(database)/documents/events/$(eventId)).data.managerEmail != '' &&
+            get(/databases/$(database)/documents/events/$(eventId)).data.managerEmail == request.auth.token.email.lower())
+        );
+    }
+
+    function isValidEvent(data, eventId) {
+      return data.keys().hasAll([
+          'eventId', 'eventCode', 'title', 'description', 'eventDate', 'venue',
+          'feeAmount', 'feeNote', 'status', 'isPublic',
+          'managerUid', 'managerEmail', 'managerName', 'categories',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'eventId', 'eventCode', 'title', 'description', 'eventDate', 'venue',
+          'feeAmount', 'feeNote', 'status', 'isPublic',
+          'managerUid', 'managerEmail', 'managerName', 'categories',
+          'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.eventId is string && data.eventId == eventId && data.eventId.size() <= 128 &&
+        isValidId(data.eventCode) && data.eventCode.size() <= 32 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.eventDate is string && data.eventDate.size() >= 1 && data.eventDate.size() <= 80 &&
+        data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 200 &&
+        data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= 1000000 &&
+        data.feeNote is string && data.feeNote.size() <= 120 &&
+        data.status in ['open', 'closed'] &&
+        data.isPublic is bool &&
+        data.managerUid is string && data.managerUid.size() <= 128 &&
+        data.managerEmail is string && data.managerEmail.size() <= 150 &&
+        data.managerName is string && data.managerName.size() <= 120 &&
+        data.categories is list && data.categories.size() <= 10 &&
+        (data.categories.size() == 0 || data.categories[0] is map) &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRsvp(data, eventId, rsvpId) {
+      return data.keys().hasAll([
+          'rsvpId', 'eventId', 'attendeeUid', 'authMode', 'attendeeName',
+          'attendeeMobile', 'attendeeEmail', 'attendeeWorkplace', 'memberId',
+          'status', 'approvalStatus', 'checkedIn', 'guests',
+          'categorySelections', 'totalFee', 'note',
+          'registrationCode', 'paymentStatus', 'lookupKey', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'rsvpId', 'eventId', 'attendeeUid', 'authMode', 'attendeeName',
+          'attendeeMobile', 'attendeeEmail', 'attendeeWorkplace', 'memberId',
+          'status', 'approvalStatus', 'checkedIn', 'guests',
+          'categorySelections', 'totalFee', 'note',
+          'registrationCode', 'paymentStatus', 'lookupKey', 'updatedAt'
+        ]) &&
+        data.rsvpId is string && data.rsvpId == rsvpId && data.rsvpId.size() <= 128 &&
+        data.eventId is string && data.eventId == eventId && data.eventId.size() <= 128 &&
+        isValidId(data.attendeeUid) &&
+        data.authMode in ['gmail', 'guest'] &&
+        data.attendeeName is string && data.attendeeName.size() >= 1 && data.attendeeName.size() <= 120 &&
+        data.attendeeMobile is string && data.attendeeMobile.size() >= 7 && data.attendeeMobile.size() <= 40 &&
+        data.attendeeEmail is string && data.attendeeEmail.size() <= 150 &&
+        data.attendeeWorkplace is string && data.attendeeWorkplace.size() <= 200 &&
+        data.memberId is string && data.memberId.size() <= 64 &&
+        data.status in ['going', 'maybe', 'not_going'] &&
+        data.approvalStatus in ['pending', 'approved', 'rejected'] &&
+        data.checkedIn is bool &&
+        data.guests is number && data.guests >= 0 && data.guests <= 20 &&
+        data.categorySelections is list && data.categorySelections.size() <= 10 &&
+        (data.categorySelections.size() == 0 || data.categorySelections[0] is map) &&
+        data.totalFee is number && data.totalFee >= 0 && data.totalFee <= 5000000 &&
+        data.note is string && data.note.size() <= 200 &&
+        isValidId(data.registrationCode) && data.registrationCode.size() <= 32 &&
+        data.paymentStatus in ['free', 'pending', 'paid', 'refunded'] &&
+        isValidId(data.lookupKey) && data.lookupKey.size() <= 80 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicAttendee(data, eventId, rsvpId) {
+      return data.keys().hasAll([
+          'rsvpId', 'eventId', 'attendeeName', 'status', 'approvalStatus', 'guests', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'rsvpId', 'eventId', 'attendeeName', 'status', 'approvalStatus', 'guests', 'updatedAt'
+        ]) &&
+        data.rsvpId is string && data.rsvpId == rsvpId && data.rsvpId.size() <= 128 &&
+        data.eventId is string && data.eventId == eventId && data.eventId.size() <= 128 &&
+        data.attendeeName is string && data.attendeeName.size() >= 1 && data.attendeeName.size() <= 120 &&
+        data.status in ['going', 'maybe', 'not_going'] &&
+        data.approvalStatus in ['pending', 'approved', 'rejected'] &&
+        data.guests is number && data.guests >= 0 && data.guests <= 20 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStatusCheck(data, lookupKey) {
+      return data.keys().hasAll([
+          'lookupKey', 'eventId', 'eventCode', 'eventTitle', 'registrationCode',
+          'attendeeUid', 'attendeeName', 'status', 'approvalStatus', 'paymentStatus',
+          'guests', 'feeAmount', 'totalFee', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'lookupKey', 'eventId', 'eventCode', 'eventTitle', 'registrationCode',
+          'attendeeUid', 'attendeeName', 'status', 'approvalStatus', 'paymentStatus',
+          'guests', 'feeAmount', 'totalFee', 'updatedAt'
+        ]) &&
+        data.lookupKey is string && data.lookupKey == lookupKey && data.lookupKey.size() <= 80 &&
+        isValidId(data.eventId) &&
+        data.eventCode is string && data.eventCode.size() >= 1 && data.eventCode.size() <= 32 &&
+        data.eventTitle is string && data.eventTitle.size() >= 1 && data.eventTitle.size() <= 140 &&
+        isValidId(data.registrationCode) && data.registrationCode.size() <= 32 &&
+        isValidId(data.attendeeUid) &&
+        data.attendeeName is string && data.attendeeName.size() >= 1 && data.attendeeName.size() <= 120 &&
+        data.status in ['going', 'maybe', 'not_going'] &&
+        data.approvalStatus in ['pending', 'approved', 'rejected'] &&
+        data.paymentStatus in ['free', 'pending', 'paid', 'refunded'] &&
+        data.guests is number && data.guests >= 0 && data.guests <= 20 &&
+        data.feeAmount is number && data.feeAmount >= 0 && data.feeAmount <= 1000000 &&
+        data.totalFee is number && data.totalFee >= 0 && data.totalFee <= 5000000 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLedgerEntry(data, eventId, entryId) {
+      return data.keys().hasAll([
+          'entryId', 'eventId', 'type', 'title', 'amount', 'note',
+          'entryDate', 'recordedByUid', 'recordedByName', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'entryId', 'eventId', 'type', 'title', 'amount', 'note',
+          'entryDate', 'recordedByUid', 'recordedByName', 'createdAt'
+        ]) &&
+        data.entryId is string && data.entryId == entryId && data.entryId.size() <= 128 &&
+        data.eventId is string && data.eventId == eventId && data.eventId.size() <= 128 &&
+        data.type in ['donation', 'expense'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.amount is number && data.amount >= 0 && data.amount <= 10000000 &&
+        data.note is string && data.note.size() <= 240 &&
+        data.entryDate is string && data.entryDate.size() >= 1 && data.entryDate.size() <= 40 &&
+        isValidId(data.recordedByUid) &&
+        data.recordedByName is string && data.recordedByName.size() >= 1 && data.recordedByName.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data, eventId, logId) {
+      return data.keys().hasAll([
+          'logId', 'eventId', 'action', 'details', 'actorUid', 'actorName', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'logId', 'eventId', 'action', 'details', 'actorUid', 'actorName', 'createdAt'
+        ]) &&
+        data.logId is string && data.logId == logId && data.logId.size() <= 128 &&
+        data.eventId is string && data.eventId == eventId && data.eventId.size() <= 128 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        data.details is string && data.details.size() >= 1 && data.details.size() <= 300 &&
+        isValidId(data.actorUid) &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidElection(data, electionId) {
+      return data.keys().hasAll([
+          'electionId', 'title', 'description', 'candidateIds', 'candidates',
+          'status', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'electionId', 'title', 'description', 'candidateIds', 'candidates',
+          'status', 'createdByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.electionId is string && data.electionId == electionId && data.electionId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.candidateIds is list && data.candidateIds.size() >= 2 && data.candidateIds.size() <= 30 &&
+        data.candidateIds[0] is string &&
+        data.candidates is list && data.candidates.size() >= 2 && data.candidates.size() <= 30 &&
+        data.candidates.size() == data.candidateIds.size() &&
+        data.candidates[0] is map &&
+        data.status in ['open', 'closed'] &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVote(data, electionId, voterUid) {
+      return data.keys().hasAll(['electionId', 'voterUid', 'voterName', 'candidateId', 'createdAt']) &&
+        data.keys().hasOnly(['electionId', 'voterUid', 'voterName', 'candidateId', 'createdAt']) &&
+        data.electionId is string && data.electionId == electionId && data.electionId.size() <= 128 &&
+        data.voterUid is string && data.voterUid == voterUid && data.voterUid.size() <= 128 &&
+        data.voterName is string && data.voterName.size() >= 1 && data.voterName.size() <= 120 &&
+        data.candidateId is string && data.candidateId.size() >= 1 && data.candidateId.size() <= 64 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPortalSettings(data, settingId) {
+      return data.keys().hasAll(['settingId', 'directoryVisibility', 'updatedByUid', 'updatedAt']) &&
+        data.keys().hasOnly(['settingId', 'directoryVisibility', 'updatedByUid', 'updatedAt']) &&
+        data.settingId is string && data.settingId == settingId && data.settingId.size() <= 32 &&
+        data.directoryVisibility in ['public', 'login_required'] &&
+        isValidId(data.updatedByUid) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDirectoryList(data, listId) {
+      return data.keys().hasAll(['listId', 'csvContent', 'contactCount', 'updatedByUid', 'updatedByName', 'updatedAt']) &&
+        data.keys().hasOnly(['listId', 'csvContent', 'contactCount', 'updatedByUid', 'updatedByName', 'updatedAt']) &&
+        data.listId is string && data.listId == listId && data.listId.size() <= 32 &&
+        data.csvContent is string && data.csvContent.size() >= 10 && data.csvContent.size() <= 200000 &&
+        data.contactCount is number && data.contactCount >= 1 && data.contactCount <= 5000 &&
+        isValidId(data.updatedByUid) &&
+        data.updatedByName is string && data.updatedByName.size() >= 1 && data.updatedByName.size() <= 120 &&
+        data.updatedAt is timestamp;
+    }
+
+    // 0. Portal-wide visibility settings (Super Admin write; point-get on 'portal' only)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'portal';
+      allow list: if false;
+      allow create: if isSuperAdmin() && isValidId(settingId) && settingId == 'portal' &&
+        isValidPortalSettings(incoming(), settingId) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isSuperAdmin() && isValidId(settingId) && settingId == 'portal' &&
+        isValidPortalSettings(incoming(), settingId) &&
+        incoming().settingId == existing().settingId &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 0b. Uploaded master directory list (Admin & Super Admin write ONLY; point-get on 'base' only)
+    match /directory_lists/{listId} {
+      allow get: if isValidId(listId) && listId == 'base' && (
+        isAdmin() ||
+        isVerifiedUser() ||
+        !exists(/databases/$(database)/documents/settings/portal) ||
+        get(/databases/$(database)/documents/settings/portal).data.directoryVisibility != 'login_required'
+      );
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(listId) && listId == 'base' &&
+        isValidDirectoryList(incoming(), listId) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(listId) && listId == 'base' &&
+        isValidDirectoryList(incoming(), listId) &&
+        incoming().listId == existing().listId &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(listId) && listId == 'base';
+    }
+
+    // 1. Admins collection (Managed strictly by Super Admin)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSuperAdmin() && isValidId(uid) && isValidAdmin(incoming(), uid) &&
+        incoming().createdAt == request.time;
+      allow update: if isSuperAdmin() && isValidId(uid) && isValidAdmin(incoming(), uid) &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isSuperAdmin() && isValidId(uid);
+    }
+
+    // 2. Private user profiles
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isOwner(uid) && isValidId(uid) && isValidUser(incoming(), uid) &&
+        incoming().email == request.auth.token.email &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(uid) && isValidUser(incoming(), uid) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(uid) &&
+            incoming().uid == existing().uid &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'photoUrl', 'linkedContactId', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSuperAdmin() && isValidId(uid);
+    }
+
+    // 3. Approved directory contacts (writes strictly reserved for Admin / Super Admin)
+    match /contacts/{contactId} {
+      allow get: if isValidId(contactId) && (isAdmin() || (isVerifiedUser() && existing().isApproved == true));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.isApproved == true);
+      allow create: if isAdmin() && isValidId(contactId) && isValidContact(incoming(), contactId) &&
+        incoming().isApproved == true &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(contactId) && isValidContact(incoming(), contactId) &&
+        incoming().contactId == existing().contactId &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(contactId);
+    }
+
+    // 4. Friend edit & new member requests awaiting admin approval
+    match /edit_requests/{requestId} {
+      allow get: if isValidId(requestId) && (isAdmin() || (isVerifiedUser() && existing().requesterUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.requesterUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(requestId) && isValidEditRequest(incoming()) &&
+        incoming().requesterUid == request.auth.uid &&
+        incoming().requesterEmail == request.auth.token.email &&
+        incoming().status == 'pending' &&
+        incoming().reviewedByUid == '' &&
+        incoming().reviewNote == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(requestId) && isValidEditRequest(incoming()) &&
+        incoming().requesterUid == existing().requesterUid &&
+        incoming().requesterEmail == existing().requesterEmail &&
+        incoming().requestType == existing().requestType &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isAdmin() && (
+              incoming().status != 'approved' ||
+              (
+                existsAfter(/databases/$(database)/documents/contacts/$(incoming().contactId)) &&
+                getAfter(/databases/$(database)/documents/contacts/$(incoming().contactId)).data.isApproved == true
+              )
+            )
+          ) || (
+            existing().requesterUid == request.auth.uid &&
+            existing().status == 'pending' &&
+            incoming().status == 'pending' &&
+            incoming().reviewedByUid == '' &&
+            incoming().reviewNote == '' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'proposedName', 'proposedPhone', 'proposedEmail', 'proposedWorkplace',
+              'proposedBloodGroup', 'proposedPhotoUrl', 'proposedFacebookUrl', 'note', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() || (
+        isVerifiedUser() && isValidId(requestId) &&
+        existing().requesterUid == request.auth.uid &&
+        existing().status == 'pending'
+      );
+    }
+
+    // 5. Batch Events Portal, Public RSVPs, Assigned Event Manager, Ledger & Audit
+    match /events/{eventId} {
+      allow get: if isValidId(eventId) && (
+        isAdmin() ||
+        isEventManager(eventId) ||
+        (existing().status in ['open', 'closed'] && (!('isPublic' in existing()) || existing().isPublic == true))
+      );
+      allow list: if isAdmin() ||
+        (isVerifiedUser() && resource.data.managerUid == request.auth.uid) ||
+        (isVerifiedUser() && resource.data.managerEmail == request.auth.token.email.lower()) ||
+        resource.data.isPublic == true;
+      allow create: if isAdmin() && isValidId(eventId) && isValidEvent(incoming(), eventId) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(eventId) && isValidEvent(incoming(), eventId) &&
+        incoming().eventId == existing().eventId &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isEventManager(eventId) &&
+            incoming().managerUid == existing().managerUid &&
+            incoming().managerEmail == existing().managerEmail &&
+            incoming().managerName == existing().managerName
+          )
+        );
+      allow delete: if isAdmin() && isValidId(eventId);
+
+      // Private detailed RSVPs (PII protected: readable only by Admin, assigned Event Manager, or the signed-in owner)
+      match /rsvps/{rsvpId} {
+        allow get: if isValidId(eventId) && isValidId(rsvpId) && (
+          isAdmin() ||
+          isEventManager(eventId) ||
+          (isVerifiedUser() && existing().attendeeUid == request.auth.uid)
+        );
+        allow list: if isAdmin() ||
+          isEventManager(eventId) ||
+          (isVerifiedUser() && resource.data.attendeeUid == request.auth.uid);
+        allow create: if isValidId(eventId) && isValidId(rsvpId) &&
+          isValidRsvp(incoming(), eventId, rsvpId) &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/events/$(eventId)) && (
+            isAdmin() ||
+            isEventManager(eventId) || (
+              get(/databases/$(database)/documents/events/$(eventId)).data.status == 'open' &&
+              (!('isPublic' in get(/databases/$(database)/documents/events/$(eventId)).data) ||
+                get(/databases/$(database)/documents/events/$(eventId)).data.isPublic == true) &&
+              incoming().approvalStatus == 'pending' &&
+              incoming().checkedIn == false &&
+              (incoming().totalFee == 0 ? incoming().paymentStatus == 'free' : incoming().paymentStatus == 'pending') && (
+                (isVerifiedUser() && incoming().authMode == 'gmail' && incoming().attendeeUid == request.auth.uid && rsvpId == request.auth.uid) ||
+                (incoming().authMode == 'guest' && incoming().attendeeUid == 'guest' && rsvpId.matches('^pub_[a-zA-Z0-9_\\-]+$'))
+              )
+            )
+          );
+        allow update: if isValidId(eventId) && isValidId(rsvpId) &&
+          isValidRsvp(incoming(), eventId, rsvpId) &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            isEventManager(eventId) || (
+              isVerifiedUser() &&
+              existing().attendeeUid == request.auth.uid &&
+              incoming().attendeeUid == existing().attendeeUid &&
+              incoming().authMode == existing().authMode &&
+              incoming().approvalStatus == existing().approvalStatus &&
+              incoming().paymentStatus == existing().paymentStatus &&
+              incoming().checkedIn == existing().checkedIn &&
+              get(/databases/$(database)/documents/events/$(eventId)).data.status == 'open'
+            )
+          );
+        allow delete: if isValidId(eventId) && isValidId(rsvpId) && (
+          isAdmin() ||
+          isEventManager(eventId) ||
+          (isVerifiedUser() && existing().attendeeUid == request.auth.uid)
+        );
+      }
+
+      // Public non-PII attendee list & counts (name, status, approvalStatus, guests only)
+      match /public_attendees/{rsvpId} {
+        allow get: if isValidId(eventId) && isValidId(rsvpId) && existing().eventId == eventId;
+        allow list: if resource.data.eventId == eventId;
+        allow create: if isValidId(eventId) && isValidId(rsvpId) &&
+          isValidPublicAttendee(incoming(), eventId, rsvpId) &&
+          incoming().updatedAt == request.time &&
+          existsAfter(/databases/$(database)/documents/events/$(eventId)/rsvps/$(rsvpId));
+        allow update: if isValidId(eventId) && isValidId(rsvpId) &&
+          isValidPublicAttendee(incoming(), eventId, rsvpId) &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            isEventManager(eventId) ||
+            (isVerifiedUser() && getAfter(/databases/$(database)/documents/events/$(eventId)/rsvps/$(rsvpId)).data.attendeeUid == request.auth.uid)
+          );
+        allow delete: if isValidId(eventId) && isValidId(rsvpId) && (
+          isAdmin() ||
+          isEventManager(eventId) ||
+          (isVerifiedUser() && get(/databases/$(database)/documents/events/$(eventId)/rsvps/$(rsvpId)).data.attendeeUid == request.auth.uid)
+        );
+      }
+
+      // Event-isolated financial ledger (donations & expenses)
+      match /ledger/{entryId} {
+        allow get: if isValidId(eventId) && isValidId(entryId) && (isAdmin() || isEventManager(eventId));
+        allow list: if isAdmin() || isEventManager(eventId);
+        allow create: if isValidId(eventId) && isValidId(entryId) &&
+          (isAdmin() || isEventManager(eventId)) &&
+          isValidLedgerEntry(incoming(), eventId, entryId) &&
+          incoming().recordedByUid == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(eventId) && isValidId(entryId) && (isAdmin() || isEventManager(eventId));
+      }
+
+      // Event audit trail
+      match /audit_logs/{logId} {
+        allow get: if isValidId(eventId) && isValidId(logId) && (isAdmin() || isEventManager(eventId));
+        allow list: if isAdmin() || isEventManager(eventId);
+        allow create: if isValidId(eventId) && isValidId(logId) &&
+          (isAdmin() || isEventManager(eventId)) &&
+          isValidAuditLog(incoming(), eventId, logId) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(eventId) && isValidId(logId);
+      }
+    }
+
+    // 5b. Event Registration Status Check (Point-lookup only; list forbidden to protect mobile numbers)
+    match /event_status_checks/{lookupKey} {
+      allow get: if isValidId(lookupKey);
+      allow list: if false;
+      allow create: if isValidId(lookupKey) &&
+        isValidStatusCheck(incoming(), lookupKey) &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/events/$(incoming().eventId)) && (
+          isAdmin() ||
+          isEventManager(incoming().eventId) || (
+            get(/databases/$(database)/documents/events/$(incoming().eventId)).data.status == 'open' &&
+            incoming().approvalStatus == 'pending' &&
+            (incoming().totalFee == 0 ? incoming().paymentStatus == 'free' : incoming().paymentStatus == 'pending') &&
+            (incoming().attendeeUid == 'guest' || (isVerifiedUser() && incoming().attendeeUid == request.auth.uid))
+          )
+        );
+      allow update: if isValidId(lookupKey) &&
+        isValidStatusCheck(incoming(), lookupKey) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          isEventManager(incoming().eventId) || (
+            isVerifiedUser() &&
+            existing().attendeeUid == request.auth.uid &&
+            incoming().attendeeUid == existing().attendeeUid &&
+            incoming().approvalStatus == existing().approvalStatus &&
+            incoming().paymentStatus == existing().paymentStatus &&
+            exists(/databases/$(database)/documents/events/$(incoming().eventId)) &&
+            get(/databases/$(database)/documents/events/$(incoming().eventId)).data.status == 'open'
+          )
+        );
+      allow delete: if isValidId(lookupKey) && (
+        isAdmin() ||
+        isEventManager(existing().eventId) ||
+        (isVerifiedUser() && existing().attendeeUid == request.auth.uid)
+      );
+    }
+
+    // 6. Batch Elections & 1-Person-1-Vote Ballots
+    match /elections/{electionId} {
+      allow get: if isValidId(electionId) && (isAdmin() || (isVerifiedUser() && existing().status in ['open', 'closed']));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.status in ['open', 'closed']);
+      allow create: if isAdmin() && isValidId(electionId) && isValidElection(incoming(), electionId) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(electionId) && isValidElection(incoming(), electionId) &&
+        incoming().electionId == existing().electionId &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(electionId);
+
+      match /votes/{voterUid} {
+        allow get: if isValidId(electionId) && isValidId(voterUid) && isVerifiedUser() &&
+          (isOwner(voterUid) || isAdmin() || existing().electionId == electionId);
+        allow list: if isVerifiedUser() && resource.data.electionId == electionId;
+        allow create: if isOwner(voterUid) && isValidId(electionId) && isValidId(voterUid) &&
+          isValidVote(incoming(), electionId, voterUid) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/elections/$(electionId)) &&
+          get(/databases/$(database)/documents/elections/$(electionId)).data.status == 'open' &&
+          incoming().candidateId in get(/databases/$(database)/documents/elections/$(electionId)).data.candidateIds;
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(electionId) && isValidId(voterUid);
+      }
+    }
+  }
+}

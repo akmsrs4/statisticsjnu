@@ -1,0 +1,6 @@
+{
+  "name": "STAT 2nd Batch · JnU Directory",
+  "description": "Contact directory, workplace tracker, blood group finder, events, and one-click phone contact saving for Jagannath University Department of Statistics 2nd Batch.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

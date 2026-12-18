@@ -1,0 +1,885 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized batch administrator appointed by the Super Admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "grantedBy", "createdAt"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private signed-in batch member profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "linkedContactId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "photoUrl", "linkedContactId", "updatedAt"]
+    },
+    "ApprovedContact": {
+      "title": "ApprovedContact",
+      "description": "Admin-approved directory record with updated phone, compressed passport photo or photo URL, and Facebook URL.",
+      "type": "object",
+      "properties": {
+        "contactId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serial": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "batchLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "rawPhone": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "workplaceFull": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "bloodGroup": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 35000
+        },
+        "facebookUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "isApproved": {
+          "type": "boolean"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "approvedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "contactId",
+        "serial",
+        "name",
+        "batchLabel",
+        "email",
+        "rawPhone",
+        "workplaceFull",
+        "bloodGroup",
+        "photoUrl",
+        "facebookUrl",
+        "isApproved",
+        "updatedByUid",
+        "approvedByUid",
+        "updatedAt"
+      ]
+    },
+    "EditRequest": {
+      "title": "EditRequest",
+      "description": "Member-submitted profile update or new member addition request awaiting admin approval.",
+      "type": "object",
+      "properties": {
+        "requestType": {
+          "type": "string",
+          "enum": ["update", "new_member"]
+        },
+        "contactId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contactName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "requesterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "requesterName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "requesterEmail": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "proposedName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "proposedPhone": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "proposedEmail": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "proposedWorkplace": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "proposedBloodGroup": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "proposedPhotoUrl": {
+          "type": "string",
+          "maxLength": 35000
+        },
+        "proposedFacebookUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "reviewedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "reviewNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "requestType",
+        "contactId",
+        "contactName",
+        "requesterUid",
+        "requesterName",
+        "requesterEmail",
+        "proposedName",
+        "proposedPhone",
+        "proposedEmail",
+        "proposedWorkplace",
+        "proposedBloodGroup",
+        "proposedPhotoUrl",
+        "proposedFacebookUrl",
+        "note",
+        "status",
+        "reviewedByUid",
+        "reviewNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BatchEvent": {
+      "title": "BatchEvent",
+      "description": "Batch reunion or event managed by Admin, Super Admin, or an assigned Event Manager.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventCode": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "eventDate": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "venue": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "feeAmount": {
+          "type": "number"
+        },
+        "feeNote": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "closed"]
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "managerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "managerEmail": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "managerName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "categories": {
+          "type": "array"
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "eventId",
+        "eventCode",
+        "title",
+        "description",
+        "eventDate",
+        "venue",
+        "feeAmount",
+        "feeNote",
+        "status",
+        "isPublic",
+        "managerUid",
+        "managerEmail",
+        "managerName",
+        "categories",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EventRsvp": {
+      "title": "EventRsvp",
+      "description": "Private event participation registration submitted via Gmail login or public guest form.",
+      "type": "object",
+      "properties": {
+        "rsvpId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attendeeUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authMode": {
+          "type": "string",
+          "enum": ["gmail", "guest"]
+        },
+        "attendeeName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "attendeeMobile": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "attendeeEmail": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "attendeeWorkplace": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "memberId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["going", "maybe", "not_going"]
+        },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "checkedIn": {
+          "type": "boolean"
+        },
+        "guests": {
+          "type": "number"
+        },
+        "categorySelections": {
+          "type": "array"
+        },
+        "totalFee": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "registrationCode": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["free", "pending", "paid", "refunded"]
+        },
+        "lookupKey": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "rsvpId",
+        "eventId",
+        "attendeeUid",
+        "authMode",
+        "attendeeName",
+        "attendeeMobile",
+        "attendeeEmail",
+        "attendeeWorkplace",
+        "memberId",
+        "status",
+        "approvalStatus",
+        "checkedIn",
+        "guests",
+        "categorySelections",
+        "totalFee",
+        "note",
+        "registrationCode",
+        "paymentStatus",
+        "lookupKey",
+        "updatedAt"
+      ]
+    },
+    "PublicEventAttendee": {
+      "title": "PublicEventAttendee",
+      "description": "Publicly readable non-PII event attendee summary (name, status, approval, guest count only).",
+      "type": "object",
+      "properties": {
+        "rsvpId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attendeeName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["going", "maybe", "not_going"]
+        },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "guests": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "rsvpId",
+        "eventId",
+        "attendeeName",
+        "status",
+        "approvalStatus",
+        "guests",
+        "updatedAt"
+      ]
+    },
+    "EventStatusCheck": {
+      "title": "EventStatusCheck",
+      "description": "Point-lookup attendance and payment status record keyed by hashed registrationCode and mobile digits.",
+      "type": "object",
+      "properties": {
+        "lookupKey": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "eventTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "registrationCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "attendeeUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attendeeName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["going", "maybe", "not_going"]
+        },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["free", "pending", "paid", "refunded"]
+        },
+        "guests": {
+          "type": "number"
+        },
+        "feeAmount": {
+          "type": "number"
+        },
+        "totalFee": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "lookupKey",
+        "eventId",
+        "eventCode",
+        "eventTitle",
+        "registrationCode",
+        "attendeeUid",
+        "attendeeName",
+        "status",
+        "approvalStatus",
+        "paymentStatus",
+        "guests",
+        "feeAmount",
+        "totalFee",
+        "updatedAt"
+      ]
+    },
+    "EventLedgerEntry": {
+      "title": "EventLedgerEntry",
+      "description": "Separate event-scoped financial ledger item (donation or expense) managed by Event Manager or Admin.",
+      "type": "object",
+      "properties": {
+        "entryId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["donation", "expense"]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "amount": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "entryDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "recordedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recordedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "entryId",
+        "eventId",
+        "type",
+        "title",
+        "amount",
+        "note",
+        "entryDate",
+        "recordedByUid",
+        "recordedByName",
+        "createdAt"
+      ]
+    },
+    "EventAuditLog": {
+      "title": "EventAuditLog",
+      "description": "Event management audit trail recording approvals, payments, check-ins, and fund entries.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "actorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "logId",
+        "eventId",
+        "action",
+        "details",
+        "actorUid",
+        "actorName",
+        "createdAt"
+      ]
+    },
+    "BatchElection": {
+      "title": "BatchElection",
+      "description": "Committee or representative election managed by Admin or Super Admin.",
+      "type": "object",
+      "properties": {
+        "electionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "candidateIds": {
+          "type": "array"
+        },
+        "candidates": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "closed"]
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "electionId",
+        "title",
+        "description",
+        "candidateIds",
+        "candidates",
+        "status",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ElectionVote": {
+      "title": "ElectionVote",
+      "description": "Single vote cast by a verified Gmail user for a candidate in an election.",
+      "type": "object",
+      "properties": {
+        "electionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "voterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "voterName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "candidateId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["electionId", "voterUid", "voterName", "candidateId", "createdAt"]
+    },
+    "PortalSettings": {
+      "title": "PortalSettings",
+      "description": "Portal-wide visibility settings controlled exclusively by Super Admin.",
+      "type": "object",
+      "properties": {
+        "settingId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "directoryVisibility": {
+          "type": "string",
+          "enum": ["public", "login_required"]
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["settingId", "directoryVisibility", "updatedByUid", "updatedAt"]
+    },
+    "DirectoryListOverride": {
+      "title": "DirectoryListOverride",
+      "description": "Master contact list CSV uploaded exclusively by Admin or Super Admin.",
+      "type": "object",
+      "properties": {
+        "listId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "csvContent": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "contactCount": {
+          "type": "number"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["listId", "csvContent", "contactCount", "updatedByUid", "updatedByName", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PortalSettings" },
+      "description": "Global portal settings including directory public vs login-required visibility switch."
+    },
+    "/directory_lists/{listId}": {
+      "schema": { "$ref": "#/entities/DirectoryListOverride" },
+      "description": "Uploaded master contact CSV list managed exclusively by Admin and Super Admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Appointed admin accounts managed exclusively by Super Admin."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Private signed-in user accounts."
+    },
+    "/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/ApprovedContact" },
+      "description": "Admin-approved batchmate contact updates and newly approved members."
+    },
+    "/edit_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/EditRequest" },
+      "description": "Pending and reviewed profile edits or new member entries."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/BatchEvent" },
+      "description": "Batch events and reunions with optional assigned Event Manager."
+    },
+    "/events/{eventId}/rsvps/{rsvpId}": {
+      "schema": { "$ref": "#/entities/EventRsvp" },
+      "description": "Private event attendance applications (with mobile/email/payment details) readable by Admin, assigned Event Manager, or the signed-in attendee."
+    },
+    "/events/{eventId}/public_attendees/{rsvpId}": {
+      "schema": { "$ref": "#/entities/PublicEventAttendee" },
+      "description": "Publicly readable non-PII attendance summary for counts and attendee names."
+    },
+    "/events/{eventId}/ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/EventLedgerEntry" },
+      "description": "Event-isolated donations and expenses managed by Event Manager or Admin."
+    },
+    "/events/{eventId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/EventAuditLog" },
+      "description": "Audit log of actions performed inside an event's management panel."
+    },
+    "/event_status_checks/{lookupKey}": {
+      "schema": { "$ref": "#/entities/EventStatusCheck" },
+      "description": "Point-lookup attendance & payment verification docs keyed by hashed registrationCode + mobile digits."
+    },
+    "/elections/{electionId}": {
+      "schema": { "$ref": "#/entities/BatchElection" },
+      "description": "Batch committee and representative elections."
+    },
+    "/elections/{electionId}/votes/{voterUid}": {
+      "schema": { "$ref": "#/entities/ElectionVote" },
+      "description": "One-vote-per-user ballot records keyed by voter UID."
+    }
+  }
+}
